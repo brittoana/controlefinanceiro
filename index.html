@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="theme-color" content="#1A2A3A"> <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Finanças">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+    <style>
+        /* Paleta: Azul Marinho (#1A2A3A), Cinza Fundo (#F3F4F6), Cinza Texto (#4B5563) */
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #F3F4F6;
+            color: #4B5563;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+        }
+
+        .container {
+            background: #FFFFFF;
+            padding: 35px 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.03); /* Sombra super suave */
+            width: 100%;
+            max-width: 380px;
+            margin-bottom: 20px;
+            box-sizing: border-box;
+        }
+
+        h2 {
+            text-align: center;
+            color: #1A2A3A; /* Azul Marinho */
+            font-weight: 600;
+            font-size: 1.25rem;
+            margin-top: 0;
+            margin-bottom: 25px;
+            letter-spacing: -0.5px;
+        }
+
+        /* Estilo Minimalista para o Saldo */
+        .saldo-box {
+            background: #F8FAFC;
+            border: 1px solid #E5E7EB;
+            color: #1A2A3A;
+            padding: 25px 15px;
+            border-radius: 8px;
+            text-align: center;
+            font-size: 1.5rem;
+            font-weight: 600;
+            margin-bottom: 15px;
+        }
+
+        .saldo-label {
+            display: block;
+            font-size: 0.8rem;
+            color: #6B7280;
+            font-weight: 400;
+            margin-bottom: 5px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        label {
+            font-weight: 400;
+            font-size: 0.85rem;
+            color: #6B7280;
+            margin-top: 20px;
+            display: block;
+        }
+
+        input {
+            width: 100%;
+            padding: 10px 0;
+            margin-top: 5px;
+            border: none;
+            border-bottom: 1px solid #D1D5DB; /* Linha sutil em vez de caixa inteira */
+            background: transparent;
+            font-family: 'Inter', sans-serif;
+            font-size: 1rem;
+            color: #1A2A3A;
+            outline: none;
+            transition: border-color 0.3s ease;
+            box-sizing: border-box;
+        }
+
+        input:focus {
+            border-bottom: 2px solid #1A2A3A; /* Destaque no azul marinho ao clicar */
+        }
+
+        input::placeholder {
+            color: #9CA3AF;
+            font-weight: 300;
+        }
+
+        button {
+            background-color: #1A2A3A; /* Azul Marinho */
+            color: #FFFFFF;
+            border: none;
+            border-radius: 8px;
+            padding: 15px;
+            width: 100%;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            margin-top: 30px;
+            transition: background-color 0.2s ease;
+        }
+
+        button:hover {
+            background-color: #2C3E50; /* Azul ligeiramente mais claro no hover */
+        }
+
+        .btn-outline {
+            background-color: transparent;
+            color: #1A2A3A;
+            border: 1px solid #1A2A3A;
+            margin-top: 10px;
+            padding: 12px;
+            font-size: 0.9rem;
+        }
+
+        .btn-outline:hover {
+            background-color: #F3F4F6;
+        }
+
+        .loading {
+            text-align: center;
+            font-size: 0.85rem;
+            margin-top: 15px;
+            display: none;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h2>Painel Financeiro</h2>
+        <div class="saldo-box" id="saldo-display">
+            <span class="saldo-label">Disponível para gastar</span>
+            <span id="valor-saldo">...</span>
+        </div>
+        <button class="btn-outline" onclick="carregarSaldo()">Atualizar Saldo</button>
+    </div>
+
+    <div class="container">
+        <h2>Novo Gasto</h2>
+        <form id="form-gasto">
+            <label for="descricao">Descrição</label>
+            <input type="text" id="descricao" placeholder="Ex: Cinema, Jantar..." required>
+
+            <label for="valor">Valor (R$)</label>
+            <input type="number" id="valor" step="0.01" placeholder="0,00" required>
+
+            <button type="submit">Registrar</button>
+            <p class="loading" id="status-msg">Processando...</p>
+        </form>
+    </div>
+
+    <script>
+        // Substitua pelo link da API do seu SheetDB
+        const API_URL = 'https://sheetdb.io/api/v1/https://sheetdb.io/api/v1/cyut1c7bz6dwf';
+
+        document.getElementById('form-gasto').addEventListener('submit', function(e) {
+            e.preventDefault(); 
+            
+            const msgStatus = document.getElementById('status-msg');
+            msgStatus.style.display = 'block';
+            msgStatus.innerText = 'Processando...';
+            msgStatus.style.color = '#6B7280';
+
+            const dados = {
+                data: [
+                    {
+                        "Data": new Date().toLocaleDateString('pt-BR'),
+                        "Descricao": document.getElementById('descricao').value,
+                        "Valor": document.getElementById('valor').value
+                    }
+                ]
+            };
+
+            fetch(API_URL, {
+                method: 'POST',
+                headers: {
+                    'Accept': 'application/json',
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(dados)
+            })
+            .then(response => response.json())
+            .then(data => {
+                msgStatus.innerText = 'Registrado com sucesso.';
+                msgStatus.style.color = '#10B981'; // Verde minimalista
+                document.getElementById('form-gasto').reset(); 
+                
+                setTimeout(() => { msgStatus.style.display = 'none'; }, 3000);
+                setTimeout(carregarSaldo, 1500); 
+            })
+            .catch(error => {
+                console.error('Erro:', error);
+                msgStatus.innerText = 'Erro na conexão.';
+                msgStatus.style.color = '#EF4444'; // Vermelho suave
+            });
+        });
+
+        function carregarSaldo() {
+            const display = document.getElementById('valor-saldo');
+            display.innerText = '...';
+
+            fetch(API_URL)
+            .then(response => response.json())
+            .then(dadosDaPlanilha => {
+                // Lendo a coluna "SaldoDisponivel" da aba DadosApp
+                const saldoAtualizado = dadosDaPlanilha[0].SaldoDisponivel; 
+                
+                if(saldoAtualizado !== undefined) {
+                    display.innerText = `R$ ${saldoAtualizado}`;
+                } else {
+                    display.innerText = '--';
+                }
+            })
+            .catch(error => {
+                console.error('Erro ao buscar saldo:', error);
+                display.innerText = 'Erro';
+            });
+        }
+
+        window.onload = carregarSaldo;
+    </script>
+</body>
+</html>
